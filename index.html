@@ -1,6 +1,4 @@
-from pathlib import Path
-
-html = r'''<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -76,12 +74,12 @@ function addTerrain(){
  const pos=geo.attributes.position;
  for(let i=0;i<pos.count;i++){
   const x=pos.getX(i),y=pos.getY(i);
-  const hills=9*Math.sin(x*.004)*Math.cos(y*.003)+5*Math.sin((x+y)*.008)+2*Math.cos(x*.017)*Math.sin(y*.012);
+  const hills=.12*(9*Math.sin(x*.004)*Math.cos(y*.003)+5*Math.sin((x+y)*.008)+2*Math.cos(x*.017)*Math.sin(y*.012));
   pos.setZ(i,hills);
  }
  geo.rotateX(-Math.PI/2);geo.computeVertexNormals();
  const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x568b45,roughness:1,side:THREE.DoubleSide}));
- terrain.position.y=-3;scene.add(terrain);
+ terrain.position.y=-2;scene.add(terrain);
  // Agricultural fields as subtle green patches.
  for(let i=0;i<85;i++){
   const x=(Math.random()-.5)*1900,z=-Math.random()*2100+500;
@@ -111,9 +109,9 @@ function addRunway(){
  const asphalt=mat(0x41494c),mark=new THREE.MeshBasicMaterial({color:0xf5f5ed});
  const runway=new THREE.Mesh(new THREE.PlaneGeometry(34,900),asphalt);runway.rotation.x=-Math.PI/2;runway.position.set(0,-.65,-300);scene.add(runway);
  const shoulder=new THREE.Mesh(new THREE.PlaneGeometry(42,910),mat(0xb7b9a8));shoulder.rotation.x=-Math.PI/2;shoulder.position.set(0,-.82,-300);scene.add(shoulder);
- const center=new THREE.Mesh(new THREE.PlaneGeometry(1,900),mark);center.rotation.x=-Math.PI/2;center.position.set(0,-.62,-300);scene.add(center);
+ // Dashed centerline is added below; runway remains asphalt between markings.
  for(let z=-735;z<130;z+=38){
-  const dash=new THREE.Mesh(new THREE.PlaneGeometry(1.1,18),asphalt);dash.rotation.x=-Math.PI/2;dash.position.set(0,-.59,z);scene.add(dash);
+  const dash=new THREE.Mesh(new THREE.PlaneGeometry(1.1,18),mark);dash.rotation.x=-Math.PI/2;dash.position.set(0,-.59,z);scene.add(dash);
  }
  for(let z=-735;z<130;z+=18){
   for(let x of [-14,14]){
@@ -212,8 +210,4 @@ function animate(){
 init();
 </script>
 </body>
-</html>'''
-
-path = Path("/mnt/data/index.html")
-path.write_text(html, encoding="utf-8")
-print(f"Created {path} ({path.stat().st_size:,} bytes)")
+</html>
