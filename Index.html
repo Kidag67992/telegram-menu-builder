@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telegram Menu Builder</title>
+<style>
+:root{--bg:#101923;--panel:#1b2937;--panel2:#243647;--blue:#2797e8;--text:#f2f6fa;--muted:#a8bacb;--red:#e35d6a;--green:#2fb887}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 16px;background:#172331;border-bottom:1px solid #304252;position:sticky;top:0;z-index:3}
+h1{font-size:20px;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:720px;margin:auto;padding:14px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid #304252;border-radius:16px;padding:14px}
+.panel h2{font-size:16px;margin:0 0 12px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{border:0;border-radius:10px;padding:11px 12px;font:600 14px system-ui;cursor:pointer;color:white;background:var(--blue)}
+button.secondary{background:var(--panel2);border:1px solid #405568}
+button.danger{background:#63313c;color:#ffdce0}
+button.green{background:var(--green);color:#06281c}
+input,textarea,select{width:100%;background:#101923;color:var(--text);border:1px solid #405568;border-radius:9px;padding:10px;font:14px system-ui;margin:5px 0 10px}
+textarea{min-height:76px;resize:vertical}
+label{color:var(--muted);font-size:12px}
+.item{background:#152230;border:1px solid #35495b;border-radius:12px;padding:12px;margin:8px 0}
+.itemtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.itemtop strong{font-size:14px}.mini{padding:7px 9px;font-size:12px}
+small{color:var(--muted)}.preview{background:#0c1824;border-radius:12px;padding:12px;white-space:pre-wrap}
+.previewbtn{background:#267db8;margin:5px 3px 0 0;padding:8px 12px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 20px 25px}
+@media(min-width:620px){.actions{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🤖 Telegram Menu Builder</h1><p>Create message menus and inline buttons — free, mobile friendly.</p></header>
+<main>
+<section class="panel">
+<h2>Editor controls</h2>
+<div class="actions">
+<button onclick="addItem('message')">＋ Add Message</button>
+<button onclick="addItem('question')">＋ Add Question</button>
+<button class="secondary" onclick="exportJSON()">⇩ Export JSON</button>
+<button class="secondary" onclick="clearAll()">Reset Editor</button>
+</div>
+<p><small>Changes save automatically in this browser. Export JSON to keep a backup.</small></p>
+</section>
+<section class="panel"><h2>Messages & Questions</h2><div id="items"></div></section>
+<section class="panel"><h2>Bot preview</h2><div id="preview" class="preview">Your message preview will appear here.</div></section>
+<section class="panel"><h2>Publish as a Telegram Mini App</h2>
+<p><small>This editor is the app interface. To open it inside Telegram, publish the HTML file on HTTPS hosting (for example, GitHub Pages), then set its URL in BotFather using your bot's Mini App/Web App configuration. A real bot backend is needed for Telegram user data, bot messaging and cloud syncing.</small></p>
+</section>
+</main><footer>Free demo editor • Your saved data stays in this browser unless you export it.</footer>
+<script>
+let data=JSON.parse(localStorage.getItem('tgMenuBuilder')||'[]');
+function save(){localStorage.setItem('tgMenuBuilder',JSON.stringify(data));render()}
+function addItem(type){data.push({type,title:type==='question'?'New question':'New message',body:'Write your message here…',buttons:[]});save()}
+function addButton(i){data[i].buttons.push({text:'Button '+(data[i].buttons.length+1),url:''});save()}
+function update(i,k,v){data[i][k]=v;localStorage.setItem('tgMenuBuilder',JSON.stringify(data));preview()}
+function updateBtn(i,j,k,v){data[i].buttons[j][k]=v;localStorage.setItem('tgMenuBuilder',JSON.stringify(data));preview()}
+function remove(i){data.splice(i,1);save()}
+function removeBtn(i,j){data[i].buttons.splice(j,1);save()}
+function move(i,dir){let n=i+dir;if(n<0||n>=data.length)return;[data[i],data[n]]=[data[n],data[i]];save()}
+function render(){let root=document.getElementById('items');root.innerHTML='';data.forEach((x,i)=>{let div=document.createElement('div');div.className='item';div.innerHTML=`<div class="itemtop"><strong>${i+1}. ${x.type==='question'?'❓ Question':'💬 Message'}</strong><div><button class="secondary mini" onclick="move(${i},-1)">↑</button> <button class="secondary mini" onclick="move(${i},1)">↓</button> <button class="danger mini" onclick="remove(${i})">Delete</button></div></div><label>Title / question</label><input value="${esc(x.title)}" oninput="update(${i},'title',this.value)"><label>Message text</label><textarea oninput="update(${i},'body',this.value)">${esc(x.body)}</textarea><div id="buttons${i}"></div><button class="secondary mini" onclick="addButton(${i})">＋ Add inline button</button>`;root.appendChild(div);let b=div.querySelector('#buttons'+i);x.buttons.forEach((bt,j)=>{let q=document.createElement('div');q.innerHTML=`<label>Button text</label><input value="${esc(bt.text)}" oninput="updateBtn(${i},${j},'text',this.value)"><label>Link URL (optional)</label><input placeholder="https://example.com" value="${esc(bt.url)}" oninput="updateBtn(${i},${j},'url',this.value)"><button class="danger mini" onclick="removeBtn(${i},${j})">Remove button</button>`;b.appendChild(q)})});preview()}
+function preview(){let p=document.getElementById('preview');p.innerHTML='';data.forEach(x=>{let t=document.createElement('div');t.textContent=(x.title?x.title+'\\n':'')+x.body;p.appendChild(t);x.buttons.forEach(b=>{let z=document.createElement('button');z.className='previewbtn';z.textContent=b.text;z.onclick=()=>{if(b.url)window.open(b.url,'_blank');else alert('Button: '+b.text)};p.appendChild(z)});let hr=document.createElement('hr');hr.style.borderColor='#304252';p.appendChild(hr)})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function exportJSON(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='telegram-menu.json';a.click();URL.revokeObjectURL(a.href)}
+function clearAll(){if(confirm('Delete all messages and questions from this editor?')){data=[];save()}}
+render();
+</script>
+</body></html>
